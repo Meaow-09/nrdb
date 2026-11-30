@@ -1,4 +1,43 @@
-name: ci.yml
+name: CI pipeline
 on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "chore/**"
+
+  pull_request:
+    branches:
+      - main
 
 jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    if: github.ref == 'ref/heads/main' && github.event_name == 'push'
+
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: '0'
+
+      - name: Setup Node.js
+        uses: actions/checkout@v4
+        with:
+          node-version: "26"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release
+        run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
